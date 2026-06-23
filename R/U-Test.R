@@ -8,6 +8,7 @@
 #'
 #' @export
 #'
+#' @importFrom stats quantile
 #' @importFrom stats wilcox.test
 #' @importFrom stats p.adjust
 #' @importFrom stats na.omit

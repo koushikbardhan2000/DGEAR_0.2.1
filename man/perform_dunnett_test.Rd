@@ -4,16 +4,16 @@
 \alias{perform_dunnett_test}
 \title{Function for Dunnett's Test}
 \usage{
-perform_dunnett_test(datafile, con, exp, alpha = 0.05)
+perform_dunnett_test(dataframe, con1, con2, exp1, exp2, alpha = 0.05)
 }
 \arguments{
+\item{alpha}{Value of significance level ranging from 0 to 1 (default = 0.05 states 5 \% significance).}
+
 \item{datafile}{A matrix containing the gene expression data}
 
 \item{con}{A data frame or matrix containing the expression values for the control.}
 
 \item{exp}{A data frame or matrix containing the expression values for the experiment.}
-
-\item{alpha}{Value of significance level ranging from 0 to 1 (default = 0.05 states 5 \% significance).}
 }
 \value{
 A data frame containing values for statistic score, p-values etc for each gene being tested.
@@ -24,6 +24,5 @@ Function for Dunnett's Test
 \examples{
 library(DGEAR)
 data("gene_exp_data")
-data = read_and_preprocess_data(datafile = gene_exp_data, con1=1,con2=10,exp1=11,exp2=20)
-perform_dunnett_test(datafile = data$datafile, con= data$con, exp= data$exp)
+perform_dunnett_test(dataframe = gene_exp_data, con1=1,con2=10,exp1=11,exp2=20)
 }

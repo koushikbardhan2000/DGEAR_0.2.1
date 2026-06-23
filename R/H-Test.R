@@ -8,6 +8,7 @@
 #'
 #' @export
 #'
+#' @importFrom stats quantile
 #' @importFrom stats sd
 #' @importFrom stats pt
 #' @importFrom stats p.adjust

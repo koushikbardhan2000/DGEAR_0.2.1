@@ -7,6 +7,7 @@
 #'
 #' @return A data frame containing values for statistic score, p-values etc for each gene being tested.
 #' @export
+#' @importFrom stats quantile
 #' @importFrom stats p.adjust
 #' @importFrom stats na.omit
 #' @examples
