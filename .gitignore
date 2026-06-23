@@ -1,0 +1,6 @@
+docs
+.Rhistory
+.RData
+.Rproj.user/
+*.tar.gz
+.DS_Store
