@@ -1,40 +1,49 @@
-#' Function for ANOVA One-Way Test
+#' One-Way ANOVA Test for Differential Gene Expression
 #'
-#' @param datafile A matrix containing the gene expression data
-#' @param con A data frame or matrix containing the expression values for the control.
-#' @param exp A data frame or matrix containing the expression values for the experiment.
-#' @param alpha Value of significance level ranging from 0 to 1 (default = 0.05 states 5 \% significance).
+#' Performs a one-way ANOVA (Welch correction via \code{\link[stats]{oneway.test}})
+#' for every gene (row) in the expression matrix, applies BH correction, and
+#' returns a results table together with the list of significant DEGs.
 #'
-#' @return A data frame containing values for statistic score, p-values etc for each gene being tested.
+#' @inheritParams perform_t_test
+#'
+#' @return A named list:
+#'   \describe{
+#'     \item{Table}{Data.frame with columns \code{G_Symbol}, \code{log2FC},
+#'       \code{statistic.F}, \code{p.value}, \code{BH}, \code{fdr}.}
+#'     \item{DEGs}{Data.frame of significant gene identifiers.}
+#'   }
+#'
 #' @export
-#' @importFrom stats quantile
-#' @importFrom stats p.adjust
-#' @importFrom stats na.omit
+#' @importFrom stats oneway.test p.adjust na.omit quantile
 #' @examples
 #' library(DGEAR)
 #' data("gene_exp_data")
-#' data = read_and_preprocess_data(datafile = gene_exp_data, con1=1,con2=10,exp1=11,exp2=20)
-#' perform_anova(datafile = data$datafile, con= data$con, exp= data$exp)
-perform_anova <- function(datafile, con, exp, alpha =0.05) {
-  p.value = NULL
-  statistic = NULL
-  group = factor(c(rep("con",length(con)),rep("tre",length(exp))))
-  dataframe=t(as.data.frame(datafile))
-  for(i in 1 : ncol(dataframe)) {
-    x = dataframe[,i]
-    o = oneway.test(x~group)
-    p.value[i] = o$p.value
-    statistic[i] = o$statistic
-  }
-  o_stat = cbind.data.frame(ID=row.names(datafile),statistic,p.value)
-  #o_stat$fdr[o_stat$p.value<=(alpha/nrow(o_stat))*seq(length=nrow(o_stat))] <- 1
-  o_stat$BH = p.adjust(o_stat$p.value, method = "BH")
-  o_stat$fdr[o_stat$BH<=alpha]<- 1
+#' result <- perform_anova(dataframe = gene_exp_data,
+#'                         con1 = 1, con2 = 10,
+#'                         exp1 = 11, exp2 = 20)
+#' head(result$Table)
+#' result$DEGs
+perform_anova <- function(dataframe, con1, con2, exp1, exp2,
+                          alpha = 0.05, annot_df = NULL) {
+  prep     <- .prepare_data(dataframe, con1, con2, exp1, exp2)
+  G_Symbol <- .resolve_symbols(prep$dataframe, annot_df)
+  log2FC   <- prep$log2FC
+  df_t     <- t(as.matrix(prep$dataframe))   # samples × genes
   
-  DEGs=o_stat$ID[o_stat$fdr == 1]
-  DEGs= na.omit(DEGs)
-  DEGs = as.data.frame(DEGs)
-  colnames(DEGs) = "DEGs"
-  print(DEGs)
-  return(list(Table = o_stat, DEGs = DEGs))
+  group <- factor(c(rep("con", con2 - con1 + 1L),
+                    rep("tre", exp2 - exp1 + 1L)))
+  
+  o_results <- t(sapply(seq_len(ncol(df_t)), function(i) {
+    res <- oneway.test(df_t[, i] ~ group)
+    c(statistic.F = res$statistic, p.value = res$p.value)
+  }))
+  
+  o_stat         <- data.frame(G_Symbol, log2FC, o_results,
+                               stringsAsFactors = FALSE)
+  o_stat$BH      <- p.adjust(o_stat$p.value, method = "BH")
+  o_stat$fdr     <- as.integer(o_stat$BH <= alpha)
+  
+  DEGs <- data.frame(DEGs = na.omit(o_stat$G_Symbol[o_stat$fdr == 1L]),
+                     stringsAsFactors = FALSE)
+  list(Table = o_stat, DEGs = DEGs)
 }

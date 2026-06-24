@@ -2,27 +2,59 @@
 % Please edit documentation in R/D-Test.R
 \name{perform_dunnett_test}
 \alias{perform_dunnett_test}
-\title{Function for Dunnett's Test}
+\title{Dunnett's Test for Differential Gene Expression}
 \usage{
-perform_dunnett_test(dataframe, con1, con2, exp1, exp2, alpha = 0.05)
+perform_dunnett_test(
+  dataframe,
+  con1,
+  con2,
+  exp1,
+  exp2,
+  alpha = 0.05,
+  annot_df = NULL
+)
 }
 \arguments{
-\item{alpha}{Value of significance level ranging from 0 to 1 (default = 0.05 states 5 \% significance).}
+\item{dataframe}{A numeric matrix or data.frame of gene expression values
+(rows = genes, columns = samples).  Values are automatically log2-
+transformed when they appear to be on a linear / intensity scale.}
 
-\item{datafile}{A matrix containing the gene expression data}
+\item{con1}{Integer. Index of the first control column.}
 
-\item{con}{A data frame or matrix containing the expression values for the control.}
+\item{con2}{Integer. Index of the last control column.}
 
-\item{exp}{A data frame or matrix containing the expression values for the experiment.}
+\item{exp1}{Integer. Index of the first experiment column.}
+
+\item{exp2}{Integer. Index of the last experiment column.}
+
+\item{alpha}{Numeric significance threshold for BH-adjusted p-values
+(default \code{0.05}).}
+
+\item{annot_df}{Optional annotation data.frame with columns \code{ID} and
+\code{Gene.Symbol} (or \code{Gene.symbol}).  When \code{NULL} (default)
+row names of \code{dataframe} are used as gene identifiers.}
 }
 \value{
-A data frame containing values for statistic score, p-values etc for each gene being tested.
+A named list:
+  \describe{
+    \item{Table}{Data.frame with columns \code{G_Symbol}, \code{log2FC},
+      \code{p.value}, \code{BH}, \code{fdr}.}
+    \item{DEGs}{Data.frame of significant gene identifiers.}
+  }
 }
 \description{
-Function for Dunnett's Test
+Performs Dunnett's multiple comparison test (control vs. treatment) for every
+gene (row) in the expression matrix using \code{\link[DescTools]{DunnettTest}},
+applies BH correction, and returns a results table with the list of significant
+DEGs.  Genes with insufficient variance, missing values, or other numerical
+issues are skipped gracefully and receive \code{NA} p-values.
 }
 \examples{
 library(DGEAR)
 data("gene_exp_data")
-perform_dunnett_test(dataframe = gene_exp_data, con1=1,con2=10,exp1=11,exp2=20)
+result <- perform_dunnett_test(dataframe = gene_exp_data,
+                               con1 = 1, con2 = 10,
+                               exp1 = 11, exp2 = 20)
+head(result$Table)
+result$DEGs
 }

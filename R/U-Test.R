@@ -1,42 +1,49 @@
-#' Function for Wilcoxon-Mann-Whitney U-Test
+#' Wilcoxon-Mann-Whitney U-Test for Differential Gene Expression
 #'
-#' @param con A data frame or matrix containing the expression values for the control.
-#' @param exp A data frame or matrix containing the expression values for the experiment.
-#' @param alpha Value of significance level ranging from 0 to 1 (default = 0.05 states 5 \% significance).
+#' Performs the Wilcoxon rank-sum (Mann-Whitney U) test for every gene (row)
+#' in the expression matrix, applies BH correction, and returns a results
+#' table together with the list of significant DEGs.
 #'
-#' @return A data frame containing values for statistic score, p-values etc for each gene being tested.
+#' @inheritParams perform_t_test
+#'
+#' @return A named list:
+#'   \describe{
+#'     \item{Table}{Data.frame with columns \code{G_Symbol}, \code{log2FC},
+#'       \code{statistic.W}, \code{p.value}, \code{BH}, \code{fdr}.}
+#'     \item{DEGs}{Data.frame of significant gene identifiers.}
+#'   }
 #'
 #' @export
-#'
-#' @importFrom stats quantile
-#' @importFrom stats wilcox.test
-#' @importFrom stats p.adjust
-#' @importFrom stats na.omit
+#' @importFrom stats wilcox.test p.adjust na.omit quantile
 #' @examples
 #' library(DGEAR)
 #' data("gene_exp_data")
-#' data = read_and_preprocess_data(datafile = gene_exp_data, con1=1,con2=10,exp1=11,exp2=20)
-#' perform_wilcox_test(con= data$con, exp= data$exp)
-perform_wilcox_test <- function(con, exp, alpha = 0.05) {
-  p.value = NULL
-  statistic = NULL
-  for(i in 1 : nrow(con)) {
-    x = as.numeric(con[i,])
-    y = as.numeric(exp[i,])
-    u = wilcox.test(x, y, paired = F)
-    p.value[i] = u$p.value
-    statistic[i] = u$statistic
-  }
-
-  u_stat = cbind.data.frame(ID=row.names(con),p.value,statistic)
-  #u_stat$fdr[u_stat$p.value<=(alpha/nrow(u_stat))*seq(length=nrow(u_stat))] <- 1
-  u_stat$BH = p.adjust(u_stat$p.value, method = "BH")
-  u_stat$fdr[u_stat$BH<=alpha]<- 1
+#' result <- perform_wilcox_test(dataframe = gene_exp_data,
+#'                               con1 = 1, con2 = 10,
+#'                               exp1 = 11, exp2 = 20)
+#' head(result$Table)
+#' result$DEGs
+perform_wilcox_test <- function(dataframe, con1, con2, exp1, exp2,
+                                alpha = 0.05, annot_df = NULL) {
+  prep     <- .prepare_data(dataframe, con1, con2, exp1, exp2)
+  G_Symbol <- .resolve_symbols(prep$dataframe, annot_df)
+  con      <- prep$con
+  exp      <- prep$exp
+  log2FC   <- prep$log2FC
   
-  DEGs=u_stat$ID[u_stat$fdr == 1]
-  DEGs= na.omit(DEGs)
-  DEGs = as.data.frame(DEGs)
-  colnames(DEGs) = "DEGs"
-  print(DEGs)
-  return(list(Table = u_stat, DEGs = DEGs))
+  u_results <- t(sapply(seq_len(nrow(con)), function(i) {
+    res <- suppressWarnings(
+      wilcox.test(as.numeric(con[i, ]), as.numeric(exp[i, ]), paired = FALSE)
+    )
+    c(statistic.W = res$statistic, p.value = res$p.value)
+  }))
+  
+  u_stat         <- data.frame(G_Symbol, log2FC, u_results,
+                               stringsAsFactors = FALSE)
+  u_stat$BH      <- p.adjust(u_stat$p.value, method = "BH")
+  u_stat$fdr     <- as.integer(u_stat$BH <= alpha)
+  
+  DEGs <- data.frame(DEGs = na.omit(u_stat$G_Symbol[u_stat$fdr == 1L]),
+                     stringsAsFactors = FALSE)
+  list(Table = u_stat, DEGs = DEGs)
 }

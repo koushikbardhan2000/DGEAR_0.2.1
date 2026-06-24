@@ -2,26 +2,57 @@
 % Please edit documentation in R/U-Test.R
 \name{perform_wilcox_test}
 \alias{perform_wilcox_test}
-\title{Function for Wilcoxon-Mann-Whitney U-Test}
+\title{Wilcoxon-Mann-Whitney U-Test for Differential Gene Expression}
 \usage{
-perform_wilcox_test(con, exp, alpha = 0.05)
+perform_wilcox_test(
+  dataframe,
+  con1,
+  con2,
+  exp1,
+  exp2,
+  alpha = 0.05,
+  annot_df = NULL
+)
 }
 \arguments{
-\item{con}{A data frame or matrix containing the expression values for the control.}
+\item{dataframe}{A numeric matrix or data.frame of gene expression values
+(rows = genes, columns = samples).  Values are automatically log2-
+transformed when they appear to be on a linear / intensity scale.}
 
-\item{exp}{A data frame or matrix containing the expression values for the experiment.}
+\item{con1}{Integer. Index of the first control column.}
 
-\item{alpha}{Value of significance level ranging from 0 to 1 (default = 0.05 states 5 \% significance).}
+\item{con2}{Integer. Index of the last control column.}
+
+\item{exp1}{Integer. Index of the first experiment column.}
+
+\item{exp2}{Integer. Index of the last experiment column.}
+
+\item{alpha}{Numeric significance threshold for BH-adjusted p-values
+(default \code{0.05}).}
+
+\item{annot_df}{Optional annotation data.frame with columns \code{ID} and
+\code{Gene.Symbol} (or \code{Gene.symbol}).  When \code{NULL} (default)
+row names of \code{dataframe} are used as gene identifiers.}
 }
 \value{
-A data frame containing values for statistic score, p-values etc for each gene being tested.
+A named list:
+  \describe{
+    \item{Table}{Data.frame with columns \code{G_Symbol}, \code{log2FC},
+      \code{statistic.W}, \code{p.value}, \code{BH}, \code{fdr}.}
+    \item{DEGs}{Data.frame of significant gene identifiers.}
+  }
 }
 \description{
-Function for Wilcoxon-Mann-Whitney U-Test
+Performs the Wilcoxon rank-sum (Mann-Whitney U) test for every gene (row)
+in the expression matrix, applies BH correction, and returns a results
+table together with the list of significant DEGs.
 }
 \examples{
 library(DGEAR)
 data("gene_exp_data")
-data = read_and_preprocess_data(datafile = gene_exp_data, con1=1,con2=10,exp1=11,exp2=20)
-perform_wilcox_test(con= data$con, exp= data$exp)
+result <- perform_wilcox_test(dataframe = gene_exp_data,
+                              con1 = 1, con2 = 10,
+                              exp1 = 11, exp2 = 20)
+head(result$Table)
+result$DEGs
 }
